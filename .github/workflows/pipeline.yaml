@@ -1,0 +1,52 @@
+name: Assignment 6 Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - '**'
+
+jobs:
+  linter:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run linter
+        run: |
+          echo "Running linter..."
+          echo "Lint passed"
+
+  train:
+    needs: linter
+    runs-on: ubuntu-latest
+    if: >
+      needs.linter.result == 'success' &&
+      github.ref == 'refs/heads/main' &&
+      contains(github.event.head_commit.message, '[run-train]')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run training job
+        run: |
+          echo "Running training..."
+          exit 1   # بنخليه يفشل عشان نختبر
+
+      - name: Create error log
+        if: failure()
+        run: |
+          echo "Training failed" > error_logs.txt
+          echo "Check logs for details" >> error_logs.txt
+
+      - name: Upload error logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: error-logs
+          path: error_logs.txt
+
+      - name: Cleanup step
+        if: always()
+        run: echo "Cleaning up temporary cloud volumes..."
